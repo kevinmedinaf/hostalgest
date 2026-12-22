@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\AuthController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\HabitacionController;
+use App\Http\Controllers\Api\HuespedController;
+use App\Http\Controllers\Api\ReservaController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -26,4 +28,22 @@ Route::middleware('rol:admin')->group(function () {
     Route::put('/habitaciones/{habitacion}', [HabitacionController::class, 'update']);
     Route::delete('/habitaciones/{habitacion}', [HabitacionController::class, 'destroy']);
 });    
+
+Route::middleware('rol:admin,recepcion')->group(function () {
+    Route::get('/huespedes', [HuespedController::class, 'index']);
+    Route::post('/huespedes', [HuespedController::class, 'store']);
+    Route::get('/huespedes/{huesped}', [HuespedController::class, 'show']);
+
+    Route::get('/reservas', [ReservaController::class, 'index']);
+    Route::post('/reservas', [ReservaController::class, 'store']);
+    Route::get('/reservas/{reserva}', [ReservaController::class, 'show']);
+    Route::put('/reservas/{reserva}', [ReservaController::class, 'update']);
+    Route::delete('/reservas/{reserva}', [ReservaController::class, 'destroy']);
 });
+
+Route::put('/huespedes/{huesped}', [HuespedController::class, 'update'])->middleware('rol:admin');
+});
+
+Route::get('/disponibilidad', [ReservaController::class, 'disponibilidad'])->middleware('throttle:30,1');
+Route::post('/reservas/publica', [ReservaController::class, 'storePublica'])->middleware('throttle:10,1');
+Route::get('/reservas/consulta/{codigo}', [ReservaController::class, 'consulta'])->middleware('throttle:30,1');

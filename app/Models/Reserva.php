@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use Illuminate\Support\Str;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -17,4 +18,15 @@ class Reserva extends Model
     public function habitacion() { return $this->belongsTo(Habitacion::class); }
     public function usuario() { return $this->belongsTo(User::class, 'user_id'); }
     public function movimientos() { return $this->hasMany(MovimientoCaja::class); }
+
+     protected static function booted()
+    {
+         static::creating(function ($reserva) {
+             do {
+                 $codigo = 'HG-' . strtoupper(Str::random(6));
+             } while (self::where('codigo', $codigo)->exists());
+
+             $reserva->codigo = $codigo;
+         });
+     }
 }
