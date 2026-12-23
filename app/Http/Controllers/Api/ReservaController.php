@@ -192,4 +192,20 @@ class ReservaController extends Controller
             'habitacion'   => $reserva->habitacion->only(['numero', 'tipo']),
         ];
     }
+
+    // POST /api/reservas/{reserva}/checkin
+public function checkin(Reserva $reserva)
+{
+    $reserva = $this->service->checkin($reserva);
+
+    return response()->json($reserva->load(['huesped', 'habitacion']), 200);
+}
+
+// POST /api/reservas/{reserva}/checkout
+public function checkout(Request $request, Reserva $reserva)
+{
+    $reserva = $this->service->checkout($reserva, $request->user()->id);
+
+    return response()->json($reserva->load(['huesped', 'habitacion', 'movimientos']), 200);
+}
 }

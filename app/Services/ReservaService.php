@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Habitacion;
 use App\Models\Huesped;
+use App\Models\MovimientoCaja;
 use App\Models\Reserva;
 use Carbon\Carbon;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -44,6 +45,7 @@ class ReservaService
         }
     }
 
+    // Total estimado al reservar
     public function calcularTotal(Habitacion $habitacion, Carbon $inicio, Carbon $fin, string $tipo): float
     {
         $minutos = max(1, abs($inicio->diffInMinutes($fin)));
@@ -54,11 +56,21 @@ class ReservaService
                     'tipo_tarifa' => ['Esta habitación no tiene tarifa por hora.'],
                 ]);
             }
-            // Toda fracción de hora iniciada cuenta como hora completa
             return max(1, (int) ceil($minutos / 60)) * (float) $habitacion->tarifa_hora;
         }
 
-        // Por noche: cada 24 h iniciadas cuentan como una noche
+        return max(1, (int) ceil($minutos / 1440)) * (float) $habitacion->tarifa_noche;
+    }
+
+    // Total real al hacer check-out (RF-31 y RF-32)
+    private function calcularTotalReal(Reserva $reserva, Habitacion $habitacion, Carbon $entrada, Carbon $salida): float
+    {
+        $minutos = max(1, abs($entrada->diffInMinutes($salida)));
+
+        if ($reserva->tipo_tarifa === 'hora') {
+            return max(1, (int) ceil($minutos / 60)) * (float) $habitacion->tarifa_hora;
+        }
+
         return max(1, (int) ceil($minutos / 1440)) * (float) $habitacion->tarifa_noche;
     }
 
@@ -69,7 +81,6 @@ class ReservaService
         $fin = Carbon::parse($fin);
 
         return DB::transaction(function () use ($huesped, $habitacionId, $inicio, $fin, $tipo, $origen, $userId) {
-            // lockForUpdate evita que dos peticiones simultáneas reserven la misma habitación
             $habitacion = Habitacion::lockForUpdate()->findOrFail($habitacionId);
 
             $this->validarDisponible($habitacion, $inicio, $fin);
@@ -105,6 +116,66 @@ class ReservaService
                 'tipo_tarifa'   => $datos['tipo_tarifa'],
                 'total'         => $this->calcularTotal($habitacion, $inicio, $fin, $datos['tipo_tarifa']),
             ]);
+
+            return $reserva;
+        });
+    }
+
+    // Check-in: reserva confirmada -> en_curso, habitación -> ocupada (RN-07)
+    public function checkin(Reserva $reserva): Reserva
+    {
+        return DB::transaction(function () use ($reserva) {
+            $reserva = Reserva::lockForUpdate()->findOrFail($reserva->id);
+            $habitacion = Habitacion::lockForUpdate()->findOrFail($reserva->habitacion_id);
+
+            if ($reserva->estado !== 'confirmada') {
+                $this->conflicto('Solo se puede hacer check-in sobre reservas confirmadas.');
+            }
+
+            if ($habitacion->estado !== 'disponible') {
+                $this->conflicto(
+                    "La habitación {$habitacion->numero} no está lista para el ingreso (estado: {$habitacion->estado})."
+                );
+            }
+
+            $reserva->update(['estado' => 'en_curso', 'checkin_real' => now()]);
+            $habitacion->update(['estado' => 'ocupada']);
+
+            return $reserva;
+        });
+    }
+
+    // Check-out: reserva en_curso -> finalizada, ingreso en caja, habitación -> limpieza (RN-05)
+    public function checkout(Reserva $reserva, int $userId): Reserva
+    {
+        return DB::transaction(function () use ($reserva, $userId) {
+            $reserva = Reserva::lockForUpdate()->findOrFail($reserva->id);
+            $habitacion = Habitacion::lockForUpdate()->findOrFail($reserva->habitacion_id);
+
+            if ($reserva->estado !== 'en_curso') {
+                $this->conflicto('Solo se puede hacer check-out sobre reservas en curso.');
+            }
+
+            $salida = now();
+            $entrada = $reserva->checkin_real ?? $reserva->fecha_inicio;
+            $total = $this->calcularTotalReal($reserva, $habitacion, $entrada, $salida);
+
+            $reserva->update([
+                'estado'        => 'finalizada',
+                'checkout_real' => $salida,
+                'total'         => $total,
+            ]);
+
+            MovimientoCaja::create([
+                'tipo'        => 'ingreso',
+                'monto'       => $total,
+                'descripcion' => "Cobro reserva {$reserva->codigo} - Hab. {$habitacion->numero}",
+                'fecha'       => $salida,
+                'reserva_id'  => $reserva->id,
+                'user_id'     => $userId,
+            ]);
+
+            $habitacion->update(['estado' => 'limpieza']);
 
             return $reserva;
         });

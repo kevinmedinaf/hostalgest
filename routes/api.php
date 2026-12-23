@@ -39,9 +39,11 @@ Route::middleware('rol:admin,recepcion')->group(function () {
     Route::get('/reservas/{reserva}', [ReservaController::class, 'show']);
     Route::put('/reservas/{reserva}', [ReservaController::class, 'update']);
     Route::delete('/reservas/{reserva}', [ReservaController::class, 'destroy']);
+    Route::post('/reservas/{reserva}/checkin', [ReservaController::class, 'checkin']);
+Route::post('/reservas/{reserva}/checkout', [ReservaController::class, 'checkout']);
 });
 
-Route::put('/huespedes/{huesped}', [HuespedController::class, 'update'])->middleware('rol:admin');
+Route::put('/huespedes/{huesped}', [HuespedController::class, 'update'])->middleware('rol:admin'); 
 });
 
 Route::get('/disponibilidad', [ReservaController::class, 'disponibilidad'])->middleware('throttle:30,1');

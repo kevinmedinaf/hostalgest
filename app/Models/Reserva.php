@@ -10,9 +10,15 @@ class Reserva extends Model
     protected $fillable = [
         'codigo', 'huesped_id', 'habitacion_id', 'user_id',
         'fecha_inicio', 'fecha_fin', 'tipo_tarifa', 'total', 'estado', 'origen',
+        'checkin_real', 'checkout_real',
     ];
 
-    protected $casts = ['fecha_inicio' => 'datetime', 'fecha_fin' => 'datetime'];
+    protected $casts = [
+        'fecha_inicio' => 'datetime',
+        'fecha_fin' => 'datetime',
+        'checkin_real' => 'datetime',
+        'checkout_real' => 'datetime',
+    ];
 
     public function huesped() { return $this->belongsTo(Huesped::class); }
     public function habitacion() { return $this->belongsTo(Habitacion::class); }
@@ -28,5 +34,5 @@ class Reserva extends Model
 
              $reserva->codigo = $codigo;
          });
-     }
-}
+     }}
+     
