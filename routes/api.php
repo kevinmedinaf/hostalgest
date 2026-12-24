@@ -27,6 +27,11 @@ Route::middleware('rol:admin')->group(function () {
     Route::post('/habitaciones', [HabitacionController::class, 'store']);
     Route::put('/habitaciones/{habitacion}', [HabitacionController::class, 'update']);
     Route::delete('/habitaciones/{habitacion}', [HabitacionController::class, 'destroy']);
+    Route::get('/caja/resumen', [CajaController::class, 'resumen']);
+Route::get('/usuarios', [UsuarioController::class, 'index']);
+Route::post('/usuarios', [UsuarioController::class, 'store']);
+Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update']);
+    
 });    
 
 Route::middleware('rol:admin,recepcion')->group(function () {
@@ -41,6 +46,9 @@ Route::middleware('rol:admin,recepcion')->group(function () {
     Route::delete('/reservas/{reserva}', [ReservaController::class, 'destroy']);
     Route::post('/reservas/{reserva}/checkin', [ReservaController::class, 'checkin']);
 Route::post('/reservas/{reserva}/checkout', [ReservaController::class, 'checkout']);
+Route::get('/caja/movimientos', [CajaController::class, 'movimientos']);
+Route::post('/caja/gastos', [CajaController::class, 'storeGasto']);
+
 });
 
 Route::put('/huespedes/{huesped}', [HuespedController::class, 'update'])->middleware('rol:admin'); 
