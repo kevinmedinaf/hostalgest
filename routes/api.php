@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\HabitacionController;
 use App\Http\Controllers\Api\HuespedController;
 use App\Http\Controllers\Api\ReservaController;
+use App\Http\Controllers\Api\CajaController;
+use App\Http\Controllers\Api\UsuarioController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -48,7 +50,6 @@ Route::middleware('rol:admin,recepcion')->group(function () {
 Route::post('/reservas/{reserva}/checkout', [ReservaController::class, 'checkout']);
 Route::get('/caja/movimientos', [CajaController::class, 'movimientos']);
 Route::post('/caja/gastos', [CajaController::class, 'storeGasto']);
-
 });
 
 Route::put('/huespedes/{huesped}', [HuespedController::class, 'update'])->middleware('rol:admin'); 
